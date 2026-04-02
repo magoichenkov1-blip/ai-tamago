@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI Tamago</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #1a1a2e;
+    --card: #252540;
+    --card-border: #333355;
+    --accent: #b060e0;
+    --accent2: #e06090;
+    --text: #eeeef5;
+    --text-dim: #9999bb;
+    --radius: 16px;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Header */
+  .header {
+    background: #17172b;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid #222244;
+  }
+  .header .title {
+    font-size: 17px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .header .stars {
+    background: linear-gradient(135deg, #ffd700, #ffaa00);
+    color: #1a1a2e;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .header .provider-badge {
+    font-size: 11px;
+    background: rgba(176,96,224,0.2);
+    color: var(--accent);
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+
+  /* Pet Area */
+  .pet-area {
+    padding: 24px 16px 16px;
+    text-align: center;
+    background: linear-gradient(180deg, #1a1a2e 0%, #251a35 50%, #1a1a2e 100%);
+    position: relative;
+  }
+  .pet-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -60%);
+    width: 220px;
+    height: 220px;
+    background: radial-gradient(circle, rgba(176,96,224,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: glowPulse 3s ease-in-out infinite;
+  }
+  .pet-img {
+    width: 180px;
+    height: 180px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    animation: petBounce 2s ease-in-out infinite;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 8px 24px rgba(176,96,224,0.3));
+    border-radius: 24px;
+  }
+  .pet-name {
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 8px;
+    position: relative;
+    z-index: 2;
+  }
+  .pet-level {
+    font-size: 12px;
+    color: #60a5fa;
+    font-weight: 600;
+  }
+  .pet-mood {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Stats */
+  .stats {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .stat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .stat-icon { font-size: 16px; width: 24px; text-align: center; }
+  .stat-label { font-size: 12px; color: var(--text-dim); width: 55px; }
+  .stat-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: #1a1a2e;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .stat-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s ease;
+  }
+  .stat-bar.health { background: linear-gradient(90deg, #4ade80, #22c55e); }
+  .stat-bar.energy { background: linear-gradient(90deg, #facc15, #f59e0b); }
+  .stat-bar.mood   { background: linear-gradient(90deg, #c084fc, #a855f7); }
+  .stat-bar.xp     { background: linear-gradient(90deg, #60a5fa, #3b82f6); }
+  .stat-value {
+    font-size: 12px;
+    color: var(--text-dim);
+    width: 36px;
+    text-align: right;
+  }
+
+  /* Chat */
+  .chat-area {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .chat-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.4;
+    animation: bubbleIn 0.3s ease;
+    word-wrap: break-word;
+  }
+  .bubble.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-bottom-right-radius: 4px;
+    color: #fff;
+  }
+  .bubble.pet {
+    align-self: flex-start;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-bottom-left-radius: 4px;
+  }
+  .typing {
+    align-self: flex-start;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    padding: 10px 18px;
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    display: none;
+    gap: 4px;
+    align-items: center;
+  }
+  .typing.show { display: flex; }
+  .typing span {
+    width: 6px; height: 6px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    animation: typingDot 1.4s ease-in-out infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  /* Chat Input */
+  .chat-input {
+    padding: 8px 16px;
+    display: flex;
+    gap: 8px;
+  }
+  .chat-input input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  .chat-input input:focus { border-color: var(--accent); }
+  .chat-input input::placeholder { color: var(--text-dim); }
+  .chat-input button {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    padding: 10px 16px;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .chat-input button:active { transform: scale(0.95); }
+
+  /* Action Buttons */
+  .actions {
+    padding: 12px 16px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .action-btn {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .action-btn:active {
+    transform: scale(0.95);
+    border-color: var(--accent);
+  }
+  .action-btn .icon { font-size: 24px; }
+  .action-btn .label { font-size: 12px; font-weight: 500; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Animations */
+  @keyframes petBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes glowPulse {
+    0%, 100% { opacity: 0.6; transform: translate(-50%, -60%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); }
+  }
+  @keyframes typingDot {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes happyBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    25% { transform: translateY(-16px) scale(1.05); }
+    50% { transform: translateY(0) scale(0.95); }
+    75% { transform: translateY(-8px) scale(1.02); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <span class="title">🐣 AI Tamago</span>
+  <span class="provider-badge" id="providerBadge">Claude</span>
+  <span class="stars">⭐ 150</span>
+</div>
+
+<!-- Pet -->
+<div class="pet-area">
+  <div class="pet-glow"></div>
+  <img src="/assets/pet.png" class="pet-img" id="petImg" alt="Pixel">
+  <div class="pet-name" id="petName">Pixel</div>
+  <div class="pet-level" id="petLevel">Level 1</div>
+  <div class="pet-mood" id="petMood">Feeling happy 😊</div>
+</div>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat-row">
+    <span class="stat-icon">❤️</span>
+    <span class="stat-label">Health</span>
+    <div class="stat-bar-bg"><div class="stat-bar health" id="healthBar" style="width:85%"></div></div>
+    <span class="stat-value" id="healthVal">85%</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-icon">⚡</span>
+    <span class="stat-label">Energy</span>
+    <div class="stat-bar-bg"><div class="stat-bar energy" id="energyBar" style="width:60%"></div></div>
+    <span class="stat-value" id="energyVal">60%</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-icon">😊</span>
+    <span class="stat-label">Mood</span>
+    <div class="stat-bar-bg"><div class="stat-bar mood" id="moodBar" style="width:90%"></div></div>
+    <span class="stat-value" id="moodVal">90%</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-icon">🧠</span>
+    <span class="stat-label">XP</span>
+    <div class="stat-bar-bg"><div class="stat-bar xp" id="xpBar" style="width:0%"></div></div>
+    <span class="stat-value" id="xpVal">0/100</span>
+  </div>
+</div>
+
+<!-- Chat -->
+<div class="chat-area" id="chatArea">
+  <div class="chat-label">Chat with your pet</div>
+  <div class="typing" id="typingIndicator">
+    <span></span><span></span><span></span>
+  </div>
+</div>
+
+<!-- Chat Input -->
+<div class="chat-input">
+  <input type="text" id="chatInput" placeholder="Say something..." autocomplete="off">
+  <button id="btnSend">➤</button>
+</div>
+
+<!-- Actions -->
+<div class="actions">
+  <div class="action-btn" id="btnFeed">
+    <span class="icon">🍕</span>
+    <span class="label">Feed</span>
+  </div>
+  <div class="action-btn" id="btnPlay">
+    <span class="icon">🎮</span>
+    <span class="label">Play</span>
+  </div>
+  <div class="action-btn" id="btnStatus">
+    <span class="icon">📊</span>
+    <span class="label">Status</span>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';  // Same origin
+const petImg = document.getElementById('petImg');
+const toast = document.getElementById('toast');
+const chatArea = document.getElementById('chatArea');
+const chatInput = document.getElementById('chatInput');
+const typing = document.getElementById('typingIndicator');
+
+// --- Helpers ---
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+function happyBounce() {
+  petImg.style.animation = 'none';
+  void petImg.offsetWidth;
+  petImg.style.animation = 'happyBounce 0.6s ease';
+  setTimeout(() => { petImg.style.animation = 'petBounce 2s ease-in-out infinite'; }, 600);
+}
+
+function addBubble(text, role) {
+  const div = document.createElement('div');
+  div.className = 'bubble ' + role;
+  div.textContent = text;
+  chatArea.insertBefore(div, typing);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function updateStats(data) {
+  if (data.health !== undefined) {
+    document.getElementById('healthBar').style.width = data.health + '%';
+    document.getElementById('healthVal').textContent = data.health + '%';
+  }
+  if (data.energy !== undefined) {
+    document.getElementById('energyBar').style.width = data.energy + '%';
+    document.getElementById('energyVal').textContent = data.energy + '%';
+  }
+  if (data.mood !== undefined) {
+    document.getElementById('moodBar').style.width = data.mood + '%';
+    document.getElementById('moodVal').textContent = data.mood + '%';
+  }
+}
+
+async function apiPost(endpoint, body = {}) {
+  const res = await fetch(API + endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+// --- Chat ---
+async function sendMessage() {
+  const msg = chatInput.value.trim();
+  if (!msg) return;
+
+  chatInput.value = '';
+  addBubble(msg, 'user');
+  typing.classList.add('show');
+
+  try {
+    const data = await apiPost('/api/chat', { message: msg });
+    typing.classList.remove('show');
+    addBubble(data.reply || data.error, 'pet');
+    happyBounce();
+  } catch (e) {
+    typing.classList.remove('show');
+    addBubble('*yawns* Something went wrong...', 'pet');
+  }
+}
+
+document.getElementById('btnSend').addEventListener('click', sendMessage);
+chatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendMessage();
+});
+
+// --- Feed ---
+document.getElementById('btnFeed').addEventListener('click', async () => {
+  try {
+    const data = await apiPost('/api/feed');
+    if (data.error) { showToast(data.error); return; }
+    updateStats(data);
+    happyBounce();
+    showToast(data.message);
+  } catch (e) {
+    showToast('Network error');
+  }
+});
+
+// --- Play ---
+document.getElementById('btnPlay').addEventListener('click', async () => {
+  try {
+    const data = await apiPost('/api/play');
+    if (data.error) { showToast(data.error); return; }
+    updateStats(data);
+    happyBounce();
+    showToast(data.message);
+  } catch (e) {
+    showToast('Network error');
+  }
+});
+
+// --- Status (refresh) ---
+document.getElementById('btnStatus').addEventListener('click', async () => {
+  try {
+    const res = await fetch(API + '/api/state');
+    const data = await res.json();
+    updateStats(data);
+    document.getElementById('petName').textContent = data.name || 'Pixel';
+    document.getElementById('petLevel').textContent = 'Level ' + (data.level || 1);
+    document.getElementById('xpBar').style.width = (data.xp || 0) + '%';
+    document.getElementById('xpVal').textContent = (data.xp || 0) + '/100';
+    showToast('Stats refreshed 📊');
+  } catch (e) {
+    showToast('Network error');
+  }
+});
+
+// --- Init: load state ---
+(async () => {
+  try {
+    const res = await fetch(API + '/api/state');
+    const data = await res.json();
+    updateStats(data);
+    document.getElementById('petLevel').textContent = 'Level ' + (data.level || 1);
+    document.getElementById('xpBar').style.width = (data.xp || 0) + '%';
+    document.getElementById('xpVal').textContent = (data.xp || 0) + '/100';
+  } catch (e) {
+    // Backend not available — demo mode
+    console.log('Backend not available, running in demo mode');
+  }
+})();
+</script>
+</body>
+</html>
